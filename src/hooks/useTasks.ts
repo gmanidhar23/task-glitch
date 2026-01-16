@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Task } from "../types";
-import { seedTasks } from "../utils/seed";
+import { generateSalesTasks } from "../utils/seed";
+import { sortTasks } from "../utils/logic";
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading] = useState(false);
+  const [error] = useState<string | null>(null);
+
   const [lastDeletedTask, setLastDeletedTask] = useState<Task | null>(null);
   const [isDeleted, setIsDeleted] = useState(false);
 
@@ -17,7 +21,7 @@ export function useTasks() {
     if (stored) {
       setTasks(JSON.parse(stored));
     } else {
-      const seeded = seedTasks();
+      const seeded = generateSalesTasks(12);
       setTasks(seeded);
       localStorage.setItem("tasks", JSON.stringify(seeded));
     }
@@ -28,14 +32,14 @@ export function useTasks() {
   }, [tasks]);
 
   const deleteTask = (task: Task) => {
-    setTasks(prev => prev.filter(t => t.id !== task.id));
+    setTasks((prev) => prev.filter((t) => t.id !== task.id));
     setLastDeletedTask(task);
     setIsDeleted(true);
   };
 
   const undoDelete = () => {
     if (!lastDeletedTask) return;
-    setTasks(prev => [...prev, lastDeletedTask]);
+    setTasks((prev) => [...prev, lastDeletedTask]);
     resetUndo();
   };
 
@@ -44,5 +48,16 @@ export function useTasks() {
     setIsDeleted(false);
   };
 
-  return { tasks, setTasks, deleteTask, undoDelete, resetUndo, isDeleted };
+  return {
+    tasks,
+    setTasks,
+    loading,
+    error,
+    deleteTask,
+    undoDelete,
+    resetUndo,
+    isDeleted,
+    derivedSorted: sortTasks(tasks),
+    metrics: {},
+  };
 }
